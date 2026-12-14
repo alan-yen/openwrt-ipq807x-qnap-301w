@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# QNAP QHora-301W (OpenWrt 25.12 + NSS 12.5) firmware build entrypoint.
+# QNAP QHora-301W (OpenWrt PPE + nss-wifi-drv) firmware build entrypoint.
 #
 # Usage:
 #   ./custom/scripts/build.sh
@@ -39,7 +39,7 @@ need_cmd rsync
 exec > >(tee -a "${LOG}") 2>&1
 
 echo "============================================================"
-echo " QNAP-301W 25.12 NSS build  |  $(date -Is)  |  jobs=${JOBS}  |  mode=${MODE}"
+echo " QNAP-301W PPE-NSS build  |  $(date -Is)  |  jobs=${JOBS}  |  mode=${MODE}"
 echo " log: ${LOG}"
 echo "============================================================"
 

@@ -13,6 +13,12 @@ if [ -n "$(uci -q get network.globals)" ]; then
 	uci -q commit network
 fi
 
+# Migrate legacy NSS SQM script name if present from keep-settings (without touching enabled)
+if [ "$(uci -q get sqm.wan.script)" = "nss-zk.qos" ]; then
+	uci -q set sqm.wan.script='hw_ppe.qos'
+	uci -q commit sqm
+fi
+
 # Clean up stale legacy NSS configs if migrating with keep-settings
 for legacy in /etc/config/nss /etc/config/nssqos /etc/config/ecm /etc/config/pbuf /etc/config/skb_recycler; do
 	[ -f "$legacy" ] && rm -f "$legacy"

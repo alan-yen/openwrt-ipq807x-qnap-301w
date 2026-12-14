@@ -30,7 +30,7 @@ chmod_fork_scripts
 materialize_overlay
 append_feeds_conf
 
-# apply-go-optimize.sh, sqm-scripts patch, and avahi patch edit the packages clone.
+# apply-go-optimize.sh and the avahi patch edit the packages clone.
 # Reset uncommitted edits inside feed clones before `feeds update`.
 reset_dirty_feed_clones() {
   local dir top feed
@@ -58,24 +58,6 @@ if [[ "${DO_FEEDS}" -eq 1 ]]; then
   reset_dirty_feed_clones
   ./scripts/feeds update -a
   ./scripts/feeds update custom_feed
-
-  # Pin sqm-scripts to the fork carrying hw_ppe.qos before installing feeds
-  sqm_patch="${CUSTOM_DIR}/patches/sqm-scripts/0001-sqm-scripts-pin-the-fork-that-carries-hw_ppe.patch"
-  sqm_mk="${ROOT}/feeds/packages/net/sqm-scripts/Makefile"
-  if [[ -f "${sqm_patch}" && -f "${sqm_mk}" ]]; then
-    if grep -q 'JuliusBairaktaris/sqm-scripts' "${sqm_mk}"; then
-      log "OK sqm-scripts already pinned to hw_ppe fork"
-    else
-      info "Patch feeds/packages sqm-scripts for hw_ppe.qos"
-      git -C "${ROOT}/feeds/packages" apply "${sqm_patch}" \
-        || patch -d "${ROOT}/feeds/packages" -p1 < "${sqm_patch}" \
-        || die "failed to apply sqm-scripts hw_ppe patch"
-      log "OK sqm-scripts pinned to JuliusBairaktaris/sqm-scripts (hw_ppe.qos)"
-    fi
-  else
-    die "sqm-scripts hw_ppe patch or feeds/packages/net/sqm-scripts/Makefile missing"
-  fi
-
   ./scripts/feeds install -a
   ./scripts/feeds install tailscale luci-app-tailscale-community cloudflared https-dns-proxy 2>/dev/null || true
 

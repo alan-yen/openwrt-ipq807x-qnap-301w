@@ -64,7 +64,7 @@ jobs:
             gcc-multilib g++-multilib gettext git libncurses-dev \
             libssl-dev python3-setuptools python3-dev rsync swig \
             unzip zlib1g-dev file wget curl zstd jq time \
-            libelf-dev libdw-dev bc cpio xz-utils
+            libelf-dev libdw-dev bc cpio xz-utils ninja-build python3-packaging
 
       - name: Checkout
         uses: actions/checkout@v4
@@ -78,7 +78,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: dl
-          key: openwrt-ppe-nss-dl-${{ hashFiles('feeds.conf.default', 'custom/config/qnap_301w.config', 'custom/patches/sqm-scripts/*') }}
+          key: openwrt-ppe-nss-dl-${{ hashFiles('feeds.conf.default', 'custom/config/qnap_301w.config', 'package/network/utils/sqm-scripts/Makefile') }}
           restore-keys: |
             openwrt-ppe-nss-dl-
 

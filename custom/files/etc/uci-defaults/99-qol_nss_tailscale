@@ -1,6 +1,6 @@
 #!/bin/sh
 # First-boot Tailscale enable only.
-# NSS pins live in 99-nss-perf-pins (separate name so keep-settings re-applies them).
+# PPE pins live in 99-ppe-nss-pins (separate name so keep-settings re-applies them).
 
 if [ -x /etc/init.d/tailscale ]; then
 	if /etc/init.d/tailscale enabled 2>/dev/null; then

@@ -84,14 +84,12 @@ check_absent etc/init.d/sqm-nss-defer
 check_absent etc/hotplug.d/iface/99-sqm-enabled
 check_absent usr/lib/sqm/nss-zk.qos
 
-# Feed checks (only when feeds/ have been updated)
-if [[ -d "${ROOT}/feeds/packages" ]]; then
-  if grep -q 'JuliusBairaktaris/sqm-scripts' "${ROOT}/feeds/packages/net/sqm-scripts/Makefile" 2>/dev/null; then
-    log "OK  feeds/packages sqm-scripts pinned to hw_ppe fork"
-  else
-    log "FAIL feeds/packages sqm-scripts not patched for hw_ppe.qos"
-    fail=1
-  fi
+# Core sqm-scripts (openwrt-ppe-nss carries JuliusBairaktaris/sqm-scripts with hw_ppe.qos + ppe_cake.qos)
+if grep -q 'JuliusBairaktaris/sqm-scripts' "${ROOT}/package/network/utils/sqm-scripts/Makefile" 2>/dev/null; then
+  log "OK  package/network/utils/sqm-scripts carries hw_ppe.qos fork"
+else
+  log "FAIL package/network/utils/sqm-scripts does not point to JuliusBairaktaris/sqm-scripts"
+  fail=1
 fi
 if [[ -d "${ROOT}/feeds/nss" ]]; then
   if [[ -f "${ROOT}/feeds/nss/nss-firmware/Makefile" ]]; then
