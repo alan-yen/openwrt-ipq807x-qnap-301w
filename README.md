@@ -10,7 +10,7 @@ Single-device OpenWrt `main` build for the **QNAP QHora-301W (`qualcommax/ipq807
 - **Wi-Fi offload**: `kmod-nss-wifi-drv` + `CONFIG_ATH11K_NSS_WIFI=y` (loads NSS Core 0 firmware only).
 - **Hardware QoS / SQM**: `qca-ppe-qos`, `luci-app-qca-ppe-qos`, and `sqm-scripts` patched with `hw_ppe.qos` (disabled by default until WAN rates are configured).
 - **QNAP-301W board support**: Includes upstream `ppe-nss` fixes for ART MAC address loading, NVMEM caldata loading, and AQR113C 10G PHY reset wait.
-- **Zero core-tree diffs**: All customizations live under `custom/`, `feeds.conf.default`, and `.github/workflows/build-ipq807x.yml` so future `git rebase ppe-nss/ppe-nss` stays conflict-free.
+- **Zero core-tree diffs**: All customizations live under `custom/`, `feeds.conf.default`, and `.github/workflows/build-ppe-nss.yml` so future `git rebase ppe-nss/ppe-nss` stays conflict-free.
 
 ## Included Packages
 
@@ -21,7 +21,7 @@ Single-device OpenWrt `main` build for the **QNAP QHora-301W (`qualcommax/ipq807
 ## Building
 
 ### GitHub Actions
-Run **Actions → Build QNAP-301W → Run workflow** on branch `ppe-nss` (uses `.github/workflows/build-ipq807x.yml` from `ppe-nss`; defaults to `prerelease: true`, `make_latest: false`).
+Run **Actions → Build QNAP-301W PPE-NSS (Experimental) → Run workflow** on branch `ppe-nss` (defaults to `prerelease: true`, `make_latest: false`).
 
 ### Local Build
 ```bash

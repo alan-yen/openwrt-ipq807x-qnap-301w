@@ -58,6 +58,8 @@ jobs:
       - name: Install OpenWrt build dependencies
         run: |
           set -euo pipefail
+          # Drop third-party Microsoft apt repo that intermittently returns 403 on GH runners
+          sudo rm -f /etc/apt/sources.list.d/microsoft*.list /etc/apt/sources.list.d/azure-cli.list
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             build-essential clang flex bison g++ gawk \
