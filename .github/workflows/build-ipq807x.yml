@@ -1,11 +1,25 @@
 name: Build QNAP-301W 25.12 NSS
 
-# GitHub-hosted single-device build for QNAP QHora-301W (OpenWrt 25.12 + NSS 12.5).
-# Runs on ubuntu-24.04 (4 vCPU / 16 GB RAM) in a single job with dl/ caching.
+# GitHub-hosted single-device build for QNAP QHora-301W (OpenWrt 25.12-SNAPSHOT + NSS 12.5).
+# - Weekly schedule: every Sunday 03:00 HKT (Saturday 19:00 UTC), auto-syncs openwrt/openwrt-25.12,
+#   pushes the merged commit only if the full build succeeds, and updates the rolling
+#   `weekly-25.12-nss` Pre-release (never touches your manually verified Latest Release).
+# - Manual workflow_dispatch: creates a dated Release with full control over Latest / Pre-release.
 
 on:
+  schedule:
+    # Every Sunday 03:00 HKT (Saturday 19:00 UTC)
+    - cron: '0 19 * * 6'
   workflow_dispatch:
     inputs:
+      sync_upstream:
+        description: 'Merge latest openwrt/openwrt-25.12 before building'
+        required: false
+        default: 'true'
+        type: choice
+        options:
+          - 'true'
+          - 'false'
       make_latest:
         description: 'Mark GitHub Release as Latest'
         required: false
@@ -58,6 +72,8 @@ jobs:
       - name: Install OpenWrt build dependencies
         run: |
           set -euo pipefail
+          # Drop third-party Microsoft apt repo that intermittently returns 403 on GH runners
+          sudo rm -f /etc/apt/sources.list.d/microsoft*.list /etc/apt/sources.list.d/azure-cli.list
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             build-essential clang flex bison g++ gawk \
@@ -68,11 +84,32 @@ jobs:
 
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Git identity
         run: |
-          git config user.name "github-actions"
-          git config user.email "github-actions@github.com"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Sync upstream openwrt/openwrt-25.12
+        if: github.event_name == 'schedule' || github.event.inputs.sync_upstream == 'true'
+        run: |
+          set -euo pipefail
+          git fetch --no-tags https://github.com/openwrt/openwrt.git openwrt-25.12
+          if git merge-base --is-ancestor FETCH_HEAD HEAD; then
+            echo "Upstream openwrt-25.12 already merged; rebuilding with latest feeds."
+            echo "MERGED_UPSTREAM=false" >> "$GITHUB_ENV"
+          else
+            UPSTREAM_SHA="$(git rev-parse --short FETCH_HEAD)"
+            echo "Merging upstream openwrt-25.12 (${UPSTREAM_SHA})..."
+            if ! git merge --no-edit -m "merge: weekly sync openwrt/openwrt-25.12 (${UPSTREAM_SHA})" FETCH_HEAD; then
+              echo "ERROR: Merge conflict with upstream openwrt-25.12; aborting cleanly without pushing." >&2
+              git merge --abort || true
+              exit 1
+            fi
+            echo "MERGED_UPSTREAM=true" >> "$GITHUB_ENV"
+          fi
 
       - name: Restore dl/ download cache
         uses: actions/cache@v4
@@ -112,6 +149,12 @@ jobs:
           cat bin/targets/qualcommax/ipq807x/sha256sums
           df -h
 
+      - name: Push verified upstream merge to openwrt-25.12-nss
+        if: env.MERGED_UPSTREAM == 'true'
+        run: |
+          set -euo pipefail
+          git push origin HEAD:openwrt-25.12-nss
+
       - name: Upload workflow artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -121,10 +164,42 @@ jobs:
             bin/targets/qualcommax/ipq807x/*qnap_301w*
             bin/targets/qualcommax/ipq807x/sha256sums
 
-      - name: Date stamp
-        run: echo "NOW=$(date -u +%F-%H%M)" >> "$GITHUB_ENV"
+      - name: Build metadata
+        run: |
+          echo "NOW=$(date -u +%F-%H%M)" >> "$GITHUB_ENV"
+          echo "SHORT_SHA=$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
+          KVER="$(grep -E '^LINUX_VERSION-6\.12' include/kernel-version.mk | head -1 | awk -F= '{print "6.12" $2}')"
+          echo "KERNEL_VER=${KVER:-6.12}" >> "$GITHUB_ENV"
 
-      - name: Create GitHub Release
+      - name: Update rolling weekly Pre-release tag
+        if: github.event_name == 'schedule'
+        run: |
+          set -euo pipefail
+          git tag -f weekly-25.12-nss HEAD
+          git push -f origin refs/tags/weekly-25.12-nss
+
+      - name: Publish rolling Weekly Pre-release
+        if: github.event_name == 'schedule'
+        uses: ncipollo/release-action@v1
+        with:
+          name: "Weekly | QNAP-301W OpenWrt 25.12-SNAPSHOT NSS (${{ env.NOW }})"
+          tag: "weekly-25.12-nss"
+          body: |
+            Automated weekly `openwrt-25.12-nss` (`25.12-SNAPSHOT`) build for QNAP QHora-301W.
+
+            - **Commit**: `${{ env.SHORT_SHA }}`
+            - **Kernel**: Linux `${{ env.KERNEL_VER }}`
+            - **Built (UTC)**: `${{ env.NOW }}`
+          allowUpdates: true
+          removeArtifacts: true
+          prerelease: true
+          makeLatest: false
+          artifactErrorsFailBuild: true
+          artifacts: "bin/targets/qualcommax/ipq807x/*qnap_301w*,bin/targets/qualcommax/ipq807x/sha256sums"
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create dated GitHub Release (manual dispatch)
+        if: github.event_name != 'schedule'
         uses: ncipollo/release-action@v1
         with:
           name: "${{ env.NOW }} | QNAP-301W OpenWrt 25.12 NSS"
