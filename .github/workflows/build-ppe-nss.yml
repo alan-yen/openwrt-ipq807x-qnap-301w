@@ -70,6 +70,8 @@ jobs:
 
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Git identity
         run: |
@@ -80,7 +82,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: dl
-          key: openwrt-ppe-nss-dl-${{ hashFiles('feeds.conf.default', 'custom/config/qnap_301w.config', 'package/network/utils/sqm-scripts/Makefile') }}
+          key: openwrt-ppe-nss-dl-${{ hashFiles('feeds.conf.default', 'custom/config/qnap_301w.config', 'package/network/utils/sqm-scripts/Makefile', 'target/linux/generic/kernel-*') }}
           restore-keys: |
             openwrt-ppe-nss-dl-
 
