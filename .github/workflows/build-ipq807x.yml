@@ -115,7 +115,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: dl
-          key: openwrt-25.12-dl-${{ hashFiles('feeds.conf.default', 'custom/config/qnap_301w.config', 'package/firmware/ath11k-firmware/Makefile') }}
+          key: openwrt-25.12-dl-${{ hashFiles('feeds.conf.default', 'custom/config/qnap_301w.config', 'package/firmware/ath11k-firmware/Makefile', 'target/linux/generic/kernel-6.12', 'package/kernel/mac80211/Makefile') }}
           restore-keys: |
             openwrt-25.12-dl-
 
@@ -168,7 +168,7 @@ jobs:
         run: |
           echo "NOW=$(date -u +%F-%H%M)" >> "$GITHUB_ENV"
           echo "SHORT_SHA=$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
-          KVER="$(grep -E '^LINUX_VERSION-6\.12' include/kernel-version.mk | head -1 | awk -F= '{print "6.12" $2}')"
+          KVER="$(awk -F= '/^LINUX_VERSION-6\.12[[:space:]]*=/{gsub(/[[:space:]]/, "", $2); print "6.12" $2; exit}' target/linux/generic/kernel-6.12)"
           echo "KERNEL_VER=${KVER:-6.12}" >> "$GITHUB_ENV"
 
       - name: Update rolling weekly Pre-release tag
